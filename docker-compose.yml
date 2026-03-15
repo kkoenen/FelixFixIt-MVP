@@ -1,0 +1,24 @@
+services:
+  felix:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: felixfixit
+    ports:
+      - "8000:8000"
+    volumes:
+      - felix_data:/data
+    environment:
+      # Override config values via env if needed (not implemented yet – edit config.yml directly)
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  felix_data:
+    driver: local

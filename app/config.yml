@@ -1,0 +1,96 @@
+# ─────────────────────────────────────────────
+#  FelixFixIt – Application Configuration
+# ─────────────────────────────────────────────
+
+app_name: FelixFixIt
+short_name: Felix
+museum_name: Nationaal VideoGame Museum
+base_url: felix.keeskoenen.com
+default_language: nl   # nl | en
+
+# ── Secret key (change in production!) ───────
+secret_key: "change-this-secret-key-in-production"
+
+# ── Admin seed account ────────────────────────
+# Created on first run if no admin users exist.
+admin:
+  username: admin
+  password: changeme123   # Change before deploying!
+
+# ── SMTP / Email ─────────────────────────────
+smtp:
+  host: smtp.example.com
+  port: 587
+  username: ""
+  password: ""
+  use_tls: true
+  from_address: felix@navg.nl
+  from_name: FelixFixIt
+
+# ── Email templates ───────────────────────────
+# Available variables (wrap in {}):
+#   {game_title}   – Title of the game
+#   {status}       – New issue status (translated)
+#   {museum_name}  – From app config above
+#   {app_name}     – From app config above
+email_templates:
+  issue_update:
+    subject_nl: "Update over uw melding: {game_title}"
+    subject_en: "Update about your report: {game_title}"
+    body_nl: |
+      Beste bezoeker,
+
+      Uw melding over het spel "{game_title}" heeft een statusupdate ontvangen.
+
+      Nieuwe status: {status}
+
+      Heeft u nog vragen, neem dan contact op met {museum_name}.
+
+      Met vriendelijke groet,
+      {museum_name}
+    body_en: |
+      Dear visitor,
+
+      Your report about the game "{game_title}" has received a status update.
+
+      New status: {status}
+
+      If you have any questions, please contact {museum_name}.
+
+      Kind regards,
+      {museum_name}
+
+# ── Upload limits ─────────────────────────────
+upload_limits:
+  max_issue_photos: 3
+  max_file_size_mb: 10
+  allowed_image_types:
+    - image/jpeg
+    - image/png
+    - image/webp
+    - image/gif
+  allowed_audio_types:
+    - audio/webm
+    - audio/ogg
+    - audio/mp4
+    - audio/mpeg
+
+# ── File paths ────────────────────────────────
+paths:
+  data_dir: /data
+  uploads_dir: /data/uploads
+  games_dir: /data/uploads/games
+  issues_dir: /data/uploads/issues
+  exports_dir: /data/exports
+
+# ── Feature flags ─────────────────────────────
+features:
+  speech_input: true
+  keep_me_posted: true
+  visitor_open_issues: true
+
+# ── Branding ──────────────────────────────────
+branding:
+  logo_path: /app/static/images/logo.png
+  primary_color: "#1e3a5f"
+  accent_color: "#f59e0b"

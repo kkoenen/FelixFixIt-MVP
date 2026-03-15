@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m py_compile config.py database.py models/game.py models/issue.py models/issue_media.py models/admin_user.py models/__init__.py services/game_service.py services/issue_service.py services/export_service.py routers/visitor.py routers/admin.py routers/api.py main.py)"
+    ]
+  }
+}

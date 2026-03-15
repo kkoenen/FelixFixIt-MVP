@@ -1,0 +1,104 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ t('admin_dashboard') }}{% endblock %}
+{% block nav_dashboard %}font-bold bg-white/20{% endblock %}
+
+{% block content %}
+<!-- Stats row -->
+<div class="grid grid-cols-3 gap-4 mb-8">
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
+    <div class="text-3xl font-bold text-gray-900">{{ total_games }}</div>
+    <div class="text-xs text-gray-500 mt-1">{{ t('total_games') }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
+    <div class="text-3xl font-bold text-gray-900">{{ total_issues }}</div>
+    <div class="text-xs text-gray-500 mt-1">{{ t('total_issues') }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
+    <div class="text-3xl font-bold {% if open_count > 0 %}text-red-600{% else %}text-green-600{% endif %}">{{ open_count }}</div>
+    <div class="text-xs text-gray-500 mt-1">{{ t('open_issues_count') }}</div>
+  </div>
+</div>
+
+<!-- Recent issues -->
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+  <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+    <h2 class="font-semibold text-gray-700">{{ t('recent_issues') }}</h2>
+    <a href="/admin/issues" class="text-xs text-blue-600 hover:underline">{{ t('admin_issues') }} →</a>
+  </div>
+
+  {% if recent_issues %}
+  <div class="divide-y divide-gray-50">
+    {% for issue in recent_issues %}
+    <a href="/admin/issues/{{ issue.id }}"
+       class="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 transition group">
+
+      <!-- Severity dot -->
+      <span class="w-2.5 h-2.5 rounded-full flex-shrink-0
+        {% if issue.severity.value == 'cosmetic' %}bg-green-400
+        {% elif issue.severity.value == 'annoying' %}bg-yellow-400
+        {% else %}bg-red-500{% endif %}"></span>
+
+      <!-- Game title -->
+      <span class="font-medium text-sm text-gray-800 truncate flex-1">
+        {{ issue.game.title if issue.game else 'Unknown' }}
+      </span>
+
+      <!-- Severity label -->
+      <span class="hidden sm:inline text-xs px-2 py-0.5 rounded-full border flex-shrink-0
+        {% if issue.severity.value == 'cosmetic' %}bg-green-50 border-green-200 text-green-700
+        {% elif issue.severity.value == 'annoying' %}bg-yellow-50 border-yellow-200 text-yellow-700
+        {% else %}bg-red-50 border-red-200 text-red-700{% endif %}">
+        {{ t('severity_' + issue.severity.value) }}
+      </span>
+
+      <!-- Status -->
+      <span class="text-xs px-2 py-0.5 rounded-full border flex-shrink-0
+        {% if issue.status.value == 'open' %}bg-blue-50 border-blue-200 text-blue-700
+        {% elif issue.status.value == 'fixed' %}bg-green-50 border-green-200 text-green-700
+        {% else %}bg-gray-50 border-gray-200 text-gray-500{% endif %}">
+        {{ t('status_' + issue.status.value) }}
+      </span>
+
+      <!-- Time -->
+      <span class="text-xs text-gray-400 flex-shrink-0 hidden md:block">
+        {{ issue.created_at.strftime('%d-%m %H:%M') }}
+      </span>
+
+      <svg class="w-4 h-4 text-gray-300 group-hover:text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+      </svg>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="px-5 py-10 text-center text-sm text-gray-400">{{ t('no_issues') }}</div>
+  {% endif %}
+</div>
+
+<!-- Quick links -->
+<div class="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
+  <a href="/admin/games/new"
+     class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-3 hover:bg-blue-50 hover:border-blue-200 transition text-sm font-medium text-gray-700">
+    <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+    </svg>
+    {{ t('admin_new_game') }}
+  </a>
+  <a href="/admin/issues?status=open"
+     class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-3 hover:bg-red-50 hover:border-red-200 transition text-sm font-medium text-gray-700">
+    <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+    </svg>
+    {{ t('open_issues_count') }}
+  </a>
+  <a href="/admin/export"
+     class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-3 hover:bg-gray-50 transition text-sm font-medium text-gray-700">
+    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+    </svg>
+    {{ t('admin_export') }}
+  </a>
+</div>
+{% endblock %}

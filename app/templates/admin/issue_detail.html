@@ -1,0 +1,185 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ t('admin_issues') }} #{{ issue.id }}{% endblock %}
+{% block nav_issues %}font-bold bg-white/20{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <!-- Breadcrumb -->
+  <div class="flex items-center gap-2 mb-5">
+    <a href="/admin/issues" class="text-gray-400 hover:text-gray-600">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+      </svg>
+    </a>
+    <h1 class="text-xl font-bold text-gray-800">
+      {{ t('admin_issues') }} #{{ issue.id }}
+      {% if issue.game %}— {{ issue.game.title }}{% endif %}
+    </h1>
+  </div>
+
+  <div class="space-y-4">
+    <!-- Meta card -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
+
+      <!-- Severity + Status row -->
+      <div class="flex flex-wrap gap-3 items-start">
+
+        <!-- Severity select with HTMX -->
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">{{ t('severity') }}</label>
+          <form hx-post="/admin/issues/{{ issue.id }}/severity"
+                hx-target="#severity-badge"
+                hx-swap="outerHTML">
+            <select name="severity" onchange="this.form.requestSubmit()"
+              class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+              {% for s in ['cosmetic', 'annoying', 'unplayable'] %}
+              <option value="{{ s }}" {% if issue.severity.value == s %}selected{% endif %}>
+                {{ t('severity_' + s) }}
+              </option>
+              {% endfor %}
+            </select>
+          </form>
+          <div id="severity-badge" class="mt-1.5">
+            {% include "admin/_issue_severity_badge.html" %}
+          </div>
+        </div>
+
+        <!-- Status select with HTMX -->
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">{{ t('status') }}</label>
+          <form hx-post="/admin/issues/{{ issue.id }}/status"
+                hx-target="#status-badge"
+                hx-swap="outerHTML">
+            <select name="status" onchange="this.form.requestSubmit()"
+              class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+              {% for s in ['open', 'fixed', 'wont_fix', 'not_an_issue'] %}
+              <option value="{{ s }}" {% if issue.status.value == s %}selected{% endif %}>
+                {{ t('status_' + s) }}
+              </option>
+              {% endfor %}
+            </select>
+          </form>
+          <div id="status-badge" class="mt-1.5">
+            {% include "admin/_issue_status_badge.html" %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick action buttons -->
+      <div class="flex flex-wrap gap-2 pt-1 border-t border-gray-100">
+        {% if issue.status.value == 'open' %}
+        <form method="POST" action="/admin/issues/{{ issue.id }}/status" class="inline">
+          <input type="hidden" name="status" value="fixed">
+          <button type="submit"
+            class="text-xs px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium">
+            ✓ {{ t('resolve') }}
+          </button>
+        </form>
+        <form method="POST" action="/admin/issues/{{ issue.id }}/status" class="inline">
+          <input type="hidden" name="status" value="wont_fix">
+          <button type="submit"
+            class="text-xs px-3 py-1.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+            {{ t('wont_fix') }}
+          </button>
+        </form>
+        <form method="POST" action="/admin/issues/{{ issue.id }}/status" class="inline">
+          <input type="hidden" name="status" value="not_an_issue">
+          <button type="submit"
+            class="text-xs px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition">
+            {{ t('not_an_issue') }}
+          </button>
+        </form>
+        {% else %}
+        <form method="POST" action="/admin/issues/{{ issue.id }}/status" class="inline">
+          <input type="hidden" name="status" value="open">
+          <button type="submit"
+            class="text-xs px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition">
+            {{ t('reopen') }}
+          </button>
+        </form>
+        {% endif %}
+      </div>
+
+      <!-- Details grid -->
+      <div class="grid grid-cols-2 gap-3 text-sm pt-2 border-t border-gray-100">
+        <div>
+          <span class="text-xs text-gray-400 block">{{ t('created_at') }}</span>
+          <span class="text-gray-700">{{ issue.created_at.strftime('%d-%m-%Y %H:%M') }}</span>
+        </div>
+        {% if issue.resolved_at %}
+        <div>
+          <span class="text-xs text-gray-400 block">{{ t('resolved_at') }}</span>
+          <span class="text-gray-700">{{ issue.resolved_at.strftime('%d-%m-%Y %H:%M') }}</span>
+        </div>
+        {% endif %}
+        <div>
+          <span class="text-xs text-gray-400 block">{{ t('created_via_' + issue.created_via) }}</span>
+          <span class="text-gray-700">{{ t('language_' + issue.language) }}</span>
+        </div>
+        {% if issue.reporter_email %}
+        <div>
+          <span class="text-xs text-gray-400 block">{{ t('reporter') }}</span>
+          <a href="mailto:{{ issue.reporter_email }}"
+             class="text-blue-600 hover:underline text-sm">{{ issue.reporter_email }}</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Description -->
+    {% if issue.description_text or issue.speech_transcript %}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+      <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{{ t('description') }}</h3>
+      {% if issue.description_text %}
+      <p class="text-gray-700 text-sm leading-relaxed">{{ issue.description_text }}</p>
+      {% endif %}
+      {% if issue.speech_transcript and issue.speech_transcript != issue.description_text %}
+      <details class="mt-3">
+        <summary class="text-xs text-gray-400 cursor-pointer hover:text-gray-600">Speech transcript</summary>
+        <p class="text-gray-500 text-xs mt-1 italic">{{ issue.speech_transcript }}</p>
+      </details>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Media -->
+    {% set photos = issue.media | selectattr('type.value', 'equalto', 'image') | list %}
+    {% set audio_files = issue.media | selectattr('type.value', 'equalto', 'audio') | list %}
+
+    {% if photos %}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+      <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{{ t('photos') }}</h3>
+      <div class="flex flex-wrap gap-2">
+        {% for m in photos %}
+        <a href="/uploads/{{ m.file_path }}" target="_blank">
+          <img src="/uploads/{{ m.file_path }}" alt=""
+               class="w-24 h-24 object-cover rounded-lg border border-gray-200 hover:opacity-80 transition">
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if audio_files %}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+      <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{{ t('audio') }}</h3>
+      <div class="space-y-2">
+        {% for m in audio_files %}
+        <audio controls src="/uploads/{{ m.file_path }}" class="w-full max-w-xs"></audio>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Game link -->
+    {% if issue.game %}
+    <div class="text-center">
+      <a href="/admin/games/{{ issue.game.id }}"
+         class="text-sm text-blue-600 hover:underline">
+        {{ t('edit') }} {{ issue.game.title }} →
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

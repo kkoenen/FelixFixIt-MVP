@@ -1,0 +1,14 @@
+<div id="report-section" class="bg-white rounded-2xl border border-green-200 shadow-sm p-6 text-center space-y-4">
+  <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+    <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+    </svg>
+  </div>
+  <h2 class="text-xl font-bold text-gray-900">{{ t('success_title') }}</h2>
+  <p class="text-gray-500 text-sm">{{ t('success_desc') }}</p>
+  <a href="/game/{{ game.identifier }}"
+     class="inline-block mt-2 px-5 py-2.5 text-sm font-medium text-white rounded-xl transition"
+     style="background-color: {{ config.primary_color }};">
+    {{ t('back_to_game') }}
+  </a>
+</div>

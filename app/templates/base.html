@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>{% block title %}{{ config.app_name }}{% endblock %} — {{ config.museum_name }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '{{ config.primary_color }}',
+              dark: '#152d4a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .severity-cosmetic  { @apply bg-green-50  border-green-200  text-green-800; }
+    .severity-annoying  { @apply bg-yellow-50 border-yellow-200 text-yellow-800; }
+    .severity-unplayable{ @apply bg-red-50    border-red-200    text-red-800; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col text-gray-900 antialiased">
+
+  <!-- Header -->
+  <header style="background-color: {{ config.primary_color }};" class="text-white shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 min-w-0">
+        <img src="/static/images/logo.png" alt="{{ config.museum_name }}" class="h-10 w-auto flex-shrink-0">
+        <span class="font-semibold text-base leading-tight hidden sm:block truncate">{{ config.museum_name }}</span>
+      </a>
+
+      <div class="flex items-center gap-3 flex-shrink-0">
+        <!-- Language switcher -->
+        <a href="/lang/nl"
+           title="{{ t('language_nl') }}"
+           class="text-xl leading-none transition-opacity {{ 'opacity-100' if lang == 'nl' else 'opacity-40 hover:opacity-80' }}">🇳🇱</a>
+        <a href="/lang/en"
+           title="{{ t('language_en') }}"
+           class="text-xl leading-none transition-opacity {{ 'opacity-100' if lang == 'en' else 'opacity-40 hover:opacity-80' }}">🇬🇧</a>
+
+        {% if is_admin %}
+        <a href="/admin" class="ml-1 text-xs font-medium bg-white bg-opacity-20 hover:bg-opacity-30 px-3 py-1.5 rounded-full transition">
+          Admin
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash / breadcrumb area -->
+  {% block subheader %}{% endblock %}
+
+  <!-- Main content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto py-5 border-t border-gray-200 text-center text-xs text-gray-400">
+    {{ config.museum_name }} &mdash; {{ config.app_name }}
+    {% if not is_admin %}
+    &mdash; <a href="/games" class="hover:text-gray-600">{{ t('nav_all_games') }}</a>
+    {% endif %}
+  </footer>
+
+</body>
+</html>

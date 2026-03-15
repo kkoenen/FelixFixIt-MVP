@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}{{ t('scan_title') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto" x-data="qrScanner()">
+
+  <!-- Heading -->
+  <div class="text-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-900">{{ t('scan_title') }}</h1>
+    <p class="text-gray-500 text-sm mt-1">{{ t('scan_subtitle') }}</p>
+  </div>
+
+  <!-- Scanner state: requesting permission -->
+  <div x-show="state === 'requesting'" class="text-center py-12 text-gray-400">
+    <svg class="w-12 h-12 mx-auto mb-3 animate-pulse text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+    <p class="text-sm">{{ t('scan_requesting') }}</p>
+  </div>
+
+  <!-- Scanner state: active -->
+  <div x-show="state === 'scanning'" x-cloak>
+    <!-- Viewfinder -->
+    <div class="relative rounded-2xl overflow-hidden bg-black shadow-lg aspect-square">
+      <div id="qr-reader" class="w-full h-full"></div>
+      <!-- Corner guides -->
+      <div class="absolute inset-0 pointer-events-none">
+        <div class="absolute top-6 left-6 w-12 h-12 border-t-4 border-l-4 border-white rounded-tl-lg opacity-80"></div>
+        <div class="absolute top-6 right-6 w-12 h-12 border-t-4 border-r-4 border-white rounded-tr-lg opacity-80"></div>
+        <div class="absolute bottom-6 left-6 w-12 h-12 border-b-4 border-l-4 border-white rounded-bl-lg opacity-80"></div>
+        <div class="absolute bottom-6 right-6 w-12 h-12 border-b-4 border-r-4 border-white rounded-br-lg opacity-80"></div>
+        <!-- Scanning line -->
+        <div class="scan-line absolute left-8 right-8 h-0.5 bg-white opacity-60"></div>
+      </div>
+    </div>
+    <p class="text-center text-sm text-gray-400 mt-3">{{ t('scan_instruction') }}</p>
+  </div>
+
+  <!-- Scanner state: error / denied -->
+  <div x-show="state === 'denied'" x-cloak
+       class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center space-y-2">
+    <svg class="w-8 h-8 mx-auto text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+    </svg>
+    <p class="text-sm font-medium text-amber-800" x-text="errorMsg || '{{ t('scan_denied') }}'"></p>
+    <p class="text-xs text-amber-600">{{ t('scan_denied_hint') }}</p>
+  </div>
+
+  <!-- Scanner state: not supported / needs HTTPS -->
+  <div x-show="state === 'unsupported'" x-cloak
+       class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center space-y-2">
+    <svg class="w-8 h-8 mx-auto text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M12 15v2m0 0v2m0-2h2m-2 0H10m2-6V7m0 0a5 5 0 110 10A5 5 0 0112 7z"/>
+    </svg>
+    <p class="text-sm font-medium text-amber-800" x-text="errorMsg"></p>
+    <p class="text-xs text-amber-600">{{ t('scan_denied_hint') }}</p>
+  </div>
+
+  <!-- Scanner state: found (redirecting) -->
+  <div x-show="state === 'found'" x-cloak class="text-center py-12 space-y-3">
+    <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+      <svg class="w-8 h-8 text-green-600 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+      </svg>
+    </div>
+    <p class="text-sm text-gray-600">{{ t('scan_found') }}</p>
+    <p class="font-semibold text-gray-800" x-text="foundName"></p>
+  </div>
+
+  <!-- Divider -->
+  <div x-show="state !== 'found'" class="relative my-6">
+    <div class="absolute inset-0 flex items-center">
+      <div class="w-full border-t border-gray-200"></div>
+    </div>
+    <div class="relative flex justify-center">
+      <span class="bg-gray-50 px-3 text-xs text-gray-400">{{ t('scan_or') }}</span>
+    </div>
+  </div>
+
+  <!-- Fallback: search manually -->
+  <div x-show="state !== 'found'" class="space-y-3">
+    <a href="/games"
+       class="flex items-center justify-center gap-2 w-full px-4 py-3 text-sm font-semibold rounded-xl border border-gray-300 bg-white hover:bg-gray-50 transition text-gray-700">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      {{ t('find_game') }}
+    </a>
+  </div>
+
+</div>
+
+<style>
+@keyframes scanMove {
+  0%   { top: 20%; }
+  50%  { top: 75%; }
+  100% { top: 20%; }
+}
+.scan-line { animation: scanMove 2s ease-in-out infinite; }
+
+/* Hide html5-qrcode default UI chrome */
+#qr-reader__header_message,
+#qr-reader__status_span,
+#qr-reader__dashboard,
+#qr-reader__filescan_input { display: none !important; }
+#qr-reader video { width: 100% !important; height: 100% !important; object-fit: cover; }
+</style>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+function qrScanner() {
+  return {
+    state: 'requesting',
+    errorMsg: '',
+    foundName: '',
+    _scanner: null,
+
+    async init() {
+      // Camera requires a secure context (HTTPS or localhost)
+      if (!window.isSecureContext) {
+        this.state = 'unsupported';
+        this.errorMsg = '{{ t("scan_needs_https") }}';
+        return;
+      }
+      // Check for camera API support
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        this.state = 'unsupported';
+        this.errorMsg = '{{ t("scan_unsupported") }}';
+        return;
+      }
+      try {
+        // Request permission first so we know before init
+        await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        this.state = 'scanning';
+        await this.$nextTick();
+        this.startScanner();
+      } catch (err) {
+        this.state = 'denied';
+        this.errorMsg = err.name === 'NotAllowedError'
+          ? '{{ t("scan_denied") }}'
+          : err.message;
+      }
+    },
+
+    startScanner() {
+      const html5Qr = new Html5Qrcode('qr-reader');
+      this._scanner = html5Qr;
+
+      html5Qr.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
+        (decoded) => {
+          this.onQRDetected(decoded);
+        },
+        () => { /* ignore scan errors */ }
+      ).catch((err) => {
+        this.state = 'denied';
+        this.errorMsg = String(err);
+      });
+    },
+
+    onQRDetected(decoded) {
+      if (this._scanner) {
+        this._scanner.stop().catch(() => {});
+        this._scanner = null;
+      }
+
+      // Accept full URLs or just identifiers
+      let identifier = null;
+      try {
+        const url = new URL(decoded);
+        const match = url.pathname.match(/^\/game\/([^/?#]+)/);
+        if (match) identifier = match[1];
+      } catch {
+        // Not a URL — treat as raw identifier
+        if (/^[a-z0-9-]+$/.test(decoded.trim())) {
+          identifier = decoded.trim();
+        }
+      }
+
+      if (!identifier) {
+        // Not a Felix QR code — resume scanning
+        this.state = 'scanning';
+        this.$nextTick(() => this.startScanner());
+        return;
+      }
+
+      this.foundName = identifier;
+      this.state = 'found';
+      window.location.href = '/game/' + identifier;
+    }
+  }
+}
+</script>
+{% endblock %}

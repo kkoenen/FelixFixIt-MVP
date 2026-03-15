@@ -1,0 +1,85 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ t('admin_issues') }}{% endblock %}
+{% block nav_issues %}font-bold bg-white/20{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5">
+  <h1 class="text-xl font-bold text-gray-800">{{ t('admin_issues') }}</h1>
+</div>
+
+<!-- Status filter tabs -->
+<div class="flex gap-1 mb-4 bg-white rounded-xl border border-gray-200 p-1 w-fit shadow-sm text-sm">
+  {% set statuses = [('', t('all_games')), ('open', t('status_open')), ('fixed', t('status_fixed')), ('wont_fix', t('status_wont_fix')), ('not_an_issue', t('status_not_an_issue'))] %}
+  {% for val, label in statuses %}
+  <a href="/admin/issues{% if val %}?status={{ val }}{% endif %}"
+     class="px-3 py-1.5 rounded-lg transition {% if filter_status == val %}text-white font-semibold{% else %}text-gray-500 hover:bg-gray-100{% endif %}"
+     {% if filter_status == val %}style="background-color: {{ config.primary_color }};"{% endif %}>
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Issues table -->
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+  {% if issues %}
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 border-b border-gray-100">
+      <tr>
+        <th class="px-4 py-3 text-left font-medium text-gray-500">{{ t('game') }}</th>
+        <th class="px-4 py-3 text-left font-medium text-gray-500 hidden sm:table-cell">{{ t('severity') }}</th>
+        <th class="px-4 py-3 text-left font-medium text-gray-500">{{ t('status') }}</th>
+        <th class="px-4 py-3 text-left font-medium text-gray-500 hidden md:table-cell">{{ t('description') }}</th>
+        <th class="px-4 py-3 text-left font-medium text-gray-500 hidden lg:table-cell">{{ t('created_at') }}</th>
+        <th class="px-4 py-3 text-right font-medium text-gray-500"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-50">
+      {% for issue in issues %}
+      <tr class="hover:bg-gray-50 transition">
+        <td class="px-4 py-3 font-medium text-gray-800">
+          {% if issue.game %}
+          <a href="/admin/games/{{ issue.game.id }}" class="hover:text-blue-600 hover:underline">
+            {{ issue.game.title }}
+          </a>
+          {% else %}
+          <span class="text-gray-400">—</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 hidden sm:table-cell">
+          <span class="text-xs px-2 py-0.5 rounded-full border
+            {% if issue.severity.value == 'cosmetic' %}bg-green-50 border-green-200 text-green-700
+            {% elif issue.severity.value == 'annoying' %}bg-yellow-50 border-yellow-200 text-yellow-700
+            {% else %}bg-red-50 border-red-200 text-red-700{% endif %}">
+            {{ t('severity_' + issue.severity.value) }}
+          </span>
+        </td>
+        <td class="px-4 py-3">
+          <span id="status-badge-{{ issue.id }}" class="text-xs px-2 py-0.5 rounded-full border
+            {% if issue.status.value == 'open' %}bg-blue-50 border-blue-200 text-blue-700
+            {% elif issue.status.value == 'fixed' %}bg-green-50 border-green-200 text-green-700
+            {% else %}bg-gray-50 border-gray-200 text-gray-500{% endif %}">
+            {{ t('status_' + issue.status.value) }}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-gray-500 hidden md:table-cell">
+          <span class="truncate block max-w-xs">
+            {{ issue.description_text[:60] if issue.description_text else '—' }}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-gray-400 text-xs hidden lg:table-cell">
+          {{ issue.created_at.strftime('%d-%m-%Y %H:%M') }}
+        </td>
+        <td class="px-4 py-3 text-right">
+          <a href="/admin/issues/{{ issue.id }}" class="text-xs text-blue-600 hover:underline">
+            {{ t('view_details') }}
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="py-12 text-center text-sm text-gray-400">{{ t('no_issues') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

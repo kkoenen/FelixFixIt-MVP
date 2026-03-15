@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}{{ game.title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6" x-data="reportWizard()">
+
+  <!-- Game header -->
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">{{ game.title }}</h1>
+  </div>
+
+  <!-- Game photos -->
+  <div class="grid grid-cols-2 gap-3">
+    {% if game.primary_image %}
+    <img src="/uploads/{{ game.primary_image }}" alt="{{ game.title }}"
+         class="rounded-xl object-cover w-full h-44 bg-gray-100 shadow-sm">
+    {% else %}
+    <div class="rounded-xl bg-gray-100 h-44 flex items-center justify-center text-gray-300">
+      <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+      </svg>
+    </div>
+    {% endif %}
+
+    {% if game.secondary_image %}
+    <img src="/uploads/{{ game.secondary_image }}" alt="{{ game.title }}"
+         class="rounded-xl object-cover w-full h-44 bg-gray-100 shadow-sm">
+    {% else %}
+    <div class="rounded-xl bg-gray-100 h-44 flex items-center justify-center text-gray-300">
+      <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+      </svg>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- View: Open issues (skipped if no issues) -->
+  {% if open_issues %}
+  <div x-show="view === 'issues'" class="space-y-4">
+    <h2 class="text-base font-semibold text-gray-700">
+      {{ t('open_issues') }} ({{ open_issues | length }})
+    </h2>
+    <div class="space-y-2">
+      {% for issue in open_issues %}
+      <div class="flex items-start gap-2 px-3 py-2 rounded-lg border text-sm
+        {% if issue.severity.value == 'cosmetic' %}bg-green-50 border-green-200{% endif %}
+        {% if issue.severity.value == 'annoying' %}bg-yellow-50 border-yellow-200{% endif %}
+        {% if issue.severity.value == 'unplayable' %}bg-red-50 border-red-200{% endif %}
+      ">
+        <span class="font-semibold flex-shrink-0
+          {% if issue.severity.value == 'cosmetic' %}text-green-700{% endif %}
+          {% if issue.severity.value == 'annoying' %}text-yellow-700{% endif %}
+          {% if issue.severity.value == 'unplayable' %}text-red-700{% endif %}
+        ">{{ t('severity_' + issue.severity.value) }}</span>
+        {% if issue.description_text %}
+        <span class="text-gray-500 truncate">— {{ issue.description_text[:120] }}</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="flex gap-3">
+      <a href="/"
+         class="flex-1 text-center px-4 py-3 text-sm font-medium text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition">
+        {{ t('back') }}
+      </a>
+      <button
+        @click="view = 'step1'"
+        class="flex-1 px-4 py-3 text-sm font-semibold text-white rounded-xl transition"
+        style="background-color: {{ config.primary_color }};">
+        {{ t('wizard_new') }}
+      </button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- View: Step 1 – Is the game playable? -->
+  <div x-show="view === 'step1'" x-cloak>
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6">
+      <h2 class="text-xl font-bold text-gray-900 text-center">
+        {{ t('wizard_playable_question') }}
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <button
+          @click="playableNo()"
+          class="flex flex-col items-center justify-center px-4 py-10 rounded-2xl border-2 border-red-300 bg-red-50 hover:bg-red-100 text-red-700 transition cursor-pointer focus:outline-none active:scale-95">
+          <span class="text-4xl font-black tracking-wide">{{ t('wizard_no') }}</span>
+          <span class="text-xs text-red-600 mt-2 text-center leading-snug">{{ t('wizard_no_desc') }}</span>
+        </button>
+        <button
+          @click="playableYes()"
+          class="flex flex-col items-center justify-center px-4 py-10 rounded-2xl border-2 border-green-300 bg-green-50 hover:bg-green-100 text-green-700 transition cursor-pointer focus:outline-none active:scale-95">
+          <span class="text-4xl font-black tracking-wide">{{ t('wizard_yes') }}</span>
+          <span class="text-xs text-green-600 mt-2 text-center leading-snug">{{ t('wizard_yes_desc') }}</span>
+        </button>
+      </div>
+      <button
+        @click="goBack('step1')"
+        class="w-full text-center px-4 py-2.5 text-sm font-medium text-gray-500 hover:text-gray-700 transition">
+        ← {{ t('back') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- View: Step 2 – Cosmetic or Technical? -->
+  <div x-show="view === 'step2'" x-cloak>
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6">
+      <h2 class="text-xl font-bold text-gray-900 text-center">
+        {{ t('wizard_type_question') }}
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <button
+          @click="setSeverity('cosmetic')"
+          class="flex flex-col items-center justify-center px-4 py-10 rounded-2xl border-2 border-green-300 bg-green-50 hover:bg-green-100 text-green-700 transition cursor-pointer focus:outline-none active:scale-95">
+          <span class="text-2xl font-black tracking-wide">{{ t('wizard_cosmetic') }}</span>
+          <span class="text-xs text-green-600 mt-2 text-center leading-snug">{{ t('wizard_cosmetic_desc') }}</span>
+        </button>
+        <button
+          @click="setSeverity('annoying')"
+          class="flex flex-col items-center justify-center px-4 py-10 rounded-2xl border-2 border-yellow-300 bg-yellow-50 hover:bg-yellow-100 text-yellow-700 transition cursor-pointer focus:outline-none active:scale-95">
+          <span class="text-2xl font-black tracking-wide">{{ t('wizard_technical') }}</span>
+          <span class="text-xs text-yellow-600 mt-2 text-center leading-snug">{{ t('wizard_technical_desc') }}</span>
+        </button>
+      </div>
+      <button
+        @click="goBack('step2')"
+        class="w-full text-center px-4 py-2.5 text-sm font-medium text-gray-500 hover:text-gray-700 transition">
+        ← {{ t('back') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- View: Report form (step 3) -->
+  <div x-show="view === 'form'" x-cloak id="report-section">
+    {% include "visitor/_report_form.html" %}
+  </div>
+
+</div>
+
+<script>
+function reportWizard() {
+  return {
+    view: '{{ 'issues' if open_issues else 'step1' }}',
+    hasIssues: {{ 'true' if open_issues else 'false' }},
+    severity: '',
+    description: '',
+    photos: [],
+    keepPosted: false,
+    submitting: false,
+    photoError: '',
+    speechSupported: false,
+    isListening: false,
+    speechTranscript: '',
+    _recognition: null,
+
+    init() {
+      {% if config.feature_speech %}
+      this.speechSupported = 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
+      {% endif %}
+    },
+
+    playableNo() {
+      this.severity = 'unplayable';
+      this.view = 'form';
+    },
+
+    playableYes() {
+      this.view = 'step2';
+    },
+
+    setSeverity(sev) {
+      this.severity = sev;
+      this.view = 'form';
+    },
+
+    goBack(from) {
+      if (from === 'step1') {
+        if (this.hasIssues) {
+          this.view = 'issues';
+        } else {
+          window.location.href = '/';
+        }
+      } else if (from === 'step2') {
+        this.view = 'step1';
+      } else if (from === 'form') {
+        const prev = this.severity;
+        this.severity = '';
+        this.description = '';
+        this.photos = [];
+        this.photoError = '';
+        if (prev === 'unplayable') {
+          this.view = 'step1';
+        } else {
+          this.view = 'step2';
+        }
+      }
+    },
+
+    addPhoto(event) {
+      const files = Array.from(event.target.files);
+      const maxMb = 10;
+      for (const file of files) {
+        if (this.photos.length >= {{ config.max_issue_photos }}) break;
+        if (file.size > maxMb * 1024 * 1024) {
+          this.photoError = '{{ t('photo_too_large', max=10) }}';
+          continue;
+        }
+        this.photoError = '';
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          this.photos.push({ preview: e.target.result, file: file });
+        };
+        reader.readAsDataURL(file);
+      }
+      event.target.value = '';
+    },
+
+    removePhoto(idx) {
+      this.photos.splice(idx, 1);
+    },
+
+    toggleSpeech() {
+      if (this.isListening) {
+        this.stopSpeech();
+      } else {
+        this.startSpeech();
+      }
+    },
+
+    startSpeech() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return;
+      this._recognition = new SpeechRecognition();
+      this._recognition.lang = '{{ lang }}-{{ lang.upper() }}' || 'nl-NL';
+      this._recognition.continuous = true;
+      this._recognition.interimResults = false;
+      this._recognition.onresult = (event) => {
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            const text = event.results[i][0].transcript;
+            this.speechTranscript += text + ' ';
+            this.description += (this.description ? ' ' : '') + text;
+          }
+        }
+      };
+      this._recognition.onerror = () => { this.isListening = false; };
+      this._recognition.onend = () => { this.isListening = false; };
+      this._recognition.start();
+      this.isListening = true;
+    },
+
+    stopSpeech() {
+      if (this._recognition) {
+        this._recognition.stop();
+        this._recognition = null;
+      }
+      this.isListening = false;
+    },
+
+    async submitForm(event) {
+      this.submitting = true;
+      if (this.isListening) this.stopSpeech();
+
+      const form = document.getElementById('report-form');
+      const data = new FormData(form);
+
+      data.delete('photos');
+      for (const p of this.photos) {
+        data.append('photos', p.file);
+      }
+
+      try {
+        const resp = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'HX-Request': 'true' },
+          body: data,
+        });
+        const html = await resp.text();
+        document.getElementById('report-section').outerHTML = html;
+      } catch (e) {
+        this.submitting = false;
+        alert('{{ t('error_generic') }}');
+      }
+    }
+  }
+}
+</script>
+{% endblock %}

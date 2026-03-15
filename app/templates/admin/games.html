@@ -1,0 +1,87 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ t('admin_games') }}{% endblock %}
+{% block nav_games %}font-bold bg-white/20{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5">
+  <h1 class="text-xl font-bold text-gray-800">{{ t('admin_games') }}</h1>
+  <a href="/admin/games/new"
+     class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white rounded-xl"
+     style="background-color: {{ config.primary_color }};">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+    </svg>
+    {{ t('admin_new_game') }}
+  </a>
+</div>
+
+<!-- Search -->
+<div class="mb-4">
+  <input type="search" name="q" value="{{ query }}" placeholder="{{ t('search_placeholder') }}"
+    class="w-full max-w-sm px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white"
+    hx-get="/admin/games" hx-target="#games-table" hx-trigger="input changed delay:300ms, search"
+    hx-push-url="true" hx-include="[name='q']">
+</div>
+
+<!-- Table -->
+<div id="games-table" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+  {% if games %}
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 border-b border-gray-100">
+      <tr>
+        <th class="px-4 py-3 text-left font-medium text-gray-500 w-14"></th>
+        <th class="px-4 py-3 text-left font-medium text-gray-500">{{ t('admin_game_title') }}</th>
+        <th class="px-4 py-3 text-left font-medium text-gray-500 hidden sm:table-cell">{{ t('admin_game_identifier') }}</th>
+        <th class="px-4 py-3 text-center font-medium text-gray-500 hidden md:table-cell">{{ t('admin_issue_count') }}</th>
+        <th class="px-4 py-3 text-center font-medium text-gray-500 hidden md:table-cell">{{ t('admin_active') }}</th>
+        <th class="px-4 py-3 text-right font-medium text-gray-500">{{ t('actions') }}</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-50">
+      {% for game in games %}
+      <tr class="hover:bg-gray-50 transition">
+        <td class="px-4 py-3">
+          {% if game.primary_image %}
+          <img src="/uploads/{{ game.primary_image }}" alt=""
+               class="w-10 h-10 object-cover rounded-lg bg-gray-100">
+          {% else %}
+          <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center">
+            <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 font-medium text-gray-800">{{ game.title }}</td>
+        <td class="px-4 py-3 text-gray-400 font-mono text-xs hidden sm:table-cell">{{ game.identifier }}</td>
+        <td class="px-4 py-3 text-center hidden md:table-cell">
+          {% set open_count = game.issues | selectattr('status.value', 'equalto', 'open') | list | length %}
+          {% if open_count > 0 %}
+          <span class="inline-block px-2 py-0.5 text-xs font-semibold bg-red-100 text-red-700 rounded-full">{{ open_count }}</span>
+          {% else %}
+          <span class="text-gray-300">—</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 text-center hidden md:table-cell">
+          {% if game.active %}
+          <span class="text-green-500 text-lg leading-none">●</span>
+          {% else %}
+          <span class="text-gray-300 text-lg leading-none">●</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 text-right">
+          <a href="/admin/games/{{ game.id }}"
+             class="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline">
+            {{ t('edit') }}
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="py-12 text-center text-sm text-gray-400">{{ t('no_results') }}</div>
+  {% endif %}
+</div>
+{% endblock %}
